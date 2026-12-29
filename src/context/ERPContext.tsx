@@ -27,7 +27,11 @@ import {
   BackupRecord,
   Language,
   InventoryMovement,
-  ProductionLineId
+  ProductionLineId,
+  ClearanceLevel,
+  UserRole,
+  MineralFamily,
+  AuditSeverity
 } from '../types/erp';
 import {
   INITIAL_COMPANIES,
@@ -93,6 +97,82 @@ interface ERPContextType {
   backupRecords: BackupRecord[];
   alerts: NotificationAlert[];
 
+  // Super Admin & First Time Setup
+  isFirstTimeSetupComplete: boolean;
+  showOnboardingWizard: boolean;
+  setShowOnboardingWizard: (show: boolean) => void;
+  setCompanies: React.Dispatch<React.SetStateAction<Company[]>>;
+  setPlants: React.Dispatch<React.SetStateAction<Plant[]>>;
+  setUsers: React.Dispatch<React.SetStateAction<User[]>>;
+
+  // Super Admin Governance Actions
+  completeSuperAdminOnboarding: (data: {
+    superAdmin: {
+      name: string;
+      nameAr: string;
+      email: string;
+      speciality: string;
+      phone?: string;
+    };
+    company: {
+      name: string;
+      nameAr: string;
+      code: string;
+      registrationNumber: string;
+      taxNumber: string;
+      headquarters: string;
+      currency: string;
+      logoUrl?: string;
+      website?: string;
+    };
+    facilities: Array<{
+      name: string;
+      nameAr: string;
+      code: string;
+      location: string;
+      facilityType: string;
+      annualCapacityTonnes: number;
+    }>;
+    industrialSpecifications: string[];
+    primaryMinerals: MineralFamily[];
+    teamMembers: Array<{
+      name: string;
+      nameAr: string;
+      email: string;
+      role: UserRole;
+      department: string;
+      speciality: string;
+      clearanceLevel: ClearanceLevel;
+      phone?: string;
+    }>;
+  }) => { success: boolean; message: string };
+
+  addNewUser: (userData: {
+    name: string;
+    nameAr: string;
+    email: string;
+    role: UserRole;
+    department: string;
+    speciality: string;
+    clearanceLevel: ClearanceLevel;
+    phone?: string;
+  }) => { success: boolean; message: string };
+
+  updateUserClearance: (userId: string, clearanceLevel: ClearanceLevel, speciality?: string) => { success: boolean; message: string };
+  toggleUserActiveStatus: (userId: string) => { success: boolean; message: string };
+  updateCompanyProfile: (companyId: string, updates: Partial<Company>) => { success: boolean; message: string };
+  addCompanyFacility: (facility: {
+    code: string;
+    name: string;
+    nameAr: string;
+    location: string;
+    facilityType: string;
+    annualCapacityTonnes: number;
+  }) => { success: boolean; message: string };
+  emergencyShutdownLine: (lineId: ProductionLineId, reason: string) => { success: boolean; message: string };
+  emergencyQCOverride: (sampleId: string, justification: string) => { success: boolean; message: string };
+  toggleLineStatus: (lineId: ProductionLineId, status: 'RUNNING' | 'IDLE' | 'DOWNTIME' | 'MAINTENANCE') => void;
+
   // Business Rule Actions
   addWeighbridgeTicket: (ticket: Omit<WeighbridgeTicket, 'id' | 'netWeightTonnes' | 'weightDiscrepancyTonnes' | 'companyId' | 'plantId' | 'status'>) => { success: boolean; message: string; ticketId?: string };
   importWeighbridgeCsv: (csvContent: string) => { success: boolean; importedCount: number; duplicateCount: number; errors: string[] };
@@ -110,7 +190,7 @@ interface ERPContextType {
     actualPackedJumbos1250kg: number;
     targetSiloId?: string;
     notes?: string;
-  }) => { success: boolean; message: string; batchId?: string };
+  }) => { success: boolean; message: string; batchId?: string; batch?: ProductionBatch };
   recordConditionReading: (reading: {
     lineId: ProductionLineId;
     shiftId: 'S1' | 'S2' | 'S3';
@@ -142,6 +222,19 @@ interface ERPContextType {
   simulateRestore: (backupId: string) => { success: boolean; message: string };
   resetToSyntheticBaseline: () => void;
   dismissAlert: (id: string) => void;
+  logAudit: (
+    severity: AuditSeverity,
+    arg2: string,
+    arg3: string,
+    arg4: string,
+    arg5?: any,
+    arg6?: any,
+    arg7?: any,
+    arg8?: any,
+    arg9?: any,
+    arg10?: any,
+    arg11?: any
+  ) => void;
 }
 
 const ERPContext = createContext<ERPContextType | undefined>(undefined);
@@ -157,10 +250,47 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activeUserId, setActiveUserId] = useState<string>('USR_003'); // Default to Production Manager
   const [alerts, setAlerts] = useState<NotificationAlert[]>([]);
 
-  // Entities
-  const [companies] = useState<Company[]>(INITIAL_COMPANIES);
-  const [plants] = useState<Plant[]>(INITIAL_PLANTS);
-  const [users] = useState<User[]>(INITIAL_USERS);
+  // First time setup state
+  const [isFirstTimeSetupComplete, setIsFirstTimeSetupComplete] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('INDUSTRIAL_MINERALS_ERP_FIRST_TIME_DONE') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [showOnboardingWizard, setShowOnboardingWizard] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('INDUSTRIAL_MINERALS_ERP_FIRST_TIME_DONE') !== 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  // Entities with Setters and Persistence
+  const [companies, setCompanies] = useState<Company[]>(() => {
+    try {
+      const stored = localStorage.getItem('INDUSTRIAL_MINERALS_ERP_COMPANIES');
+      return stored ? JSON.parse(stored) : INITIAL_COMPANIES;
+    } catch {
+      return INITIAL_COMPANIES;
+    }
+  });
+  const [plants, setPlants] = useState<Plant[]>(() => {
+    try {
+      const stored = localStorage.getItem('INDUSTRIAL_MINERALS_ERP_PLANTS');
+      return stored ? JSON.parse(stored) : INITIAL_PLANTS;
+    } catch {
+      return INITIAL_PLANTS;
+    }
+  });
+  const [users, setUsers] = useState<User[]>(() => {
+    try {
+      const stored = localStorage.getItem('INDUSTRIAL_MINERALS_ERP_USERS');
+      return stored ? JSON.parse(stored) : INITIAL_USERS;
+    } catch {
+      return INITIAL_USERS;
+    }
+  });
   const [productGrades] = useState<ProductGrade[]>(INITIAL_PRODUCT_GRADES);
   const [productionLines, setProductionLines] = useState<ProductionLine[]>(INITIAL_PRODUCTION_LINES);
   const [silos, setSilos] = useState<Silo[]>(INITIAL_SILOS);
@@ -213,6 +343,10 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         silos
       };
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem('INDUSTRIAL_MINERALS_ERP_COMPANIES', JSON.stringify(companies));
+      localStorage.setItem('INDUSTRIAL_MINERALS_ERP_PLANTS', JSON.stringify(plants));
+      localStorage.setItem('INDUSTRIAL_MINERALS_ERP_USERS', JSON.stringify(users));
+      localStorage.setItem('INDUSTRIAL_MINERALS_ERP_FIRST_TIME_DONE', isFirstTimeSetupComplete ? 'true' : 'false');
     } catch {
       // Storage unavailable or full
     }
@@ -230,7 +364,11 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     syncQueue,
     auditLogs,
     stockpiles,
-    silos
+    silos,
+    companies,
+    plants,
+    users,
+    isFirstTimeSetupComplete
   ]);
 
   // Derived Active Entities
@@ -260,29 +398,59 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Structured Audit Logger (Master Instruction Section 5)
   const logAudit = (
     severity: 'INFO' | 'WARN' | 'ERROR' | 'SECURITY',
-    moduleName: string,
-    operation: string,
-    recordRef: string,
-    outcome: 'SUCCESS' | 'DENIED' | 'FLAGGED',
-    previousValue?: object,
-    newValue?: object,
-    diagnostics?: string
+    arg2: string,
+    arg3: string,
+    arg4: string,
+    arg5?: any,
+    arg6?: any,
+    arg7?: any,
+    arg8?: any,
+    arg9?: any,
+    arg10?: any,
+    arg11?: any
   ) => {
+    let moduleName = arg2;
+    let operation = arg3;
+    let recordRef = arg4;
+    let outcome: 'SUCCESS' | 'DENIED' | 'FLAGGED' = 'SUCCESS';
+    let correlationId = 'corr_' + Math.random().toString(36).substring(2, 9);
+    let previousValueJson: string | undefined;
+    let newValueJson: string | undefined;
+    let diagnostics: string | undefined;
+
+    if (arg7 === 'SUCCESS' || arg7 === 'DENIED' || arg7 === 'FLAGGED') {
+      // 11-param signature: (severity, eventId, moduleName, operation, correlationId, recordRef, outcome, prev, next, payload, notes)
+      moduleName = arg3;
+      operation = arg4;
+      correlationId = arg5 || correlationId;
+      recordRef = arg6 || 'GLOBAL';
+      outcome = arg7;
+      previousValueJson = arg8 ? (typeof arg8 === 'string' ? arg8 : JSON.stringify(arg8)) : undefined;
+      newValueJson = arg9 ? (typeof arg9 === 'string' ? arg9 : JSON.stringify(arg9)) : (arg10 ? String(arg10) : undefined);
+      diagnostics = arg11 || (typeof arg10 === 'string' ? arg10 : undefined);
+    } else {
+      // Standard signature: (severity, moduleName, operation, recordRef, outcome, previousValue?, newValue?, diagnostics?)
+      outcome = (arg5 === 'SUCCESS' || arg5 === 'DENIED' || arg5 === 'FLAGGED') ? arg5 : 'SUCCESS';
+      previousValueJson = arg6 ? (typeof arg6 === 'string' ? arg6 : JSON.stringify(arg6)) : undefined;
+      newValueJson = arg7 ? (typeof arg7 === 'string' ? arg7 : JSON.stringify(arg7)) : undefined;
+      diagnostics = arg8 ? String(arg8) : undefined;
+    }
+
     const entry: AuditLogEntry = {
       id: 'AUD_' + Date.now() + Math.random().toString(36).substring(2, 5),
       timestampUtc: new Date().toISOString(),
       severity,
-      eventId: `EVT_${moduleName.toUpperCase()}_${operation}`,
+      eventId: `EVT_${moduleName.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_${operation.replace(/[^A-Z0-9]/g, '_')}`,
       moduleName,
       operation,
-      userId: activeUser.id,
-      userRole: activeUser.role,
-      plantId: activePlant.id,
-      companyId: activeCompany.id,
+      userId: activeUser?.id || 'USR_SYSTEM',
+      userRole: activeUser?.role || 'System Administrator',
+      plantId: activePlant?.id || 'PLANT_SOHAR_01',
+      companyId: activeCompany?.id || 'COMP_APEX',
       recordRef,
-      correlationId: 'corr_' + Math.random().toString(36).substring(2, 9),
-      previousValueJson: previousValue ? JSON.stringify(previousValue) : undefined,
-      newValueJson: newValue ? JSON.stringify(newValue) : undefined,
+      correlationId,
+      previousValueJson,
+      newValueJson,
       outcome,
       diagnostics
     };
@@ -629,7 +797,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     logAudit('INFO', 'Production', 'CREATE_BATCH', batchNumber, 'SUCCESS', undefined, newBatch, `Packed Tonnes: ${actualPackedTonnes}, Calc Mill: ${calculatedMillTonnes} t`);
     addAlert('success', `Batch ${batchNumber} created (${actualPackedTonnes} t packed). QC Sample generated and stock placed on initial QC Hold.`);
 
-    return { success: true, message: 'Batch logged successfully', batchId: newBatch.id };
+    return { success: true, message: 'Batch logged successfully', batchId: newBatch.id, batch: newBatch };
   };
 
   // 3. EQUIPMENT MONITORING (REQ-MON-001 to REQ-MON-005)
@@ -1039,8 +1207,350 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true, message: 'Restoration completed successfully.' };
   };
 
+  // 8. SUPER ADMIN EXECUTIVE GOVERNANCE & OVERRIDES
+  const completeSuperAdminOnboarding = (data: {
+    superAdmin: {
+      name: string;
+      nameAr: string;
+      email: string;
+      speciality: string;
+      phone?: string;
+    };
+    company: {
+      name: string;
+      nameAr: string;
+      code: string;
+      registrationNumber: string;
+      taxNumber: string;
+      headquarters: string;
+      currency: string;
+      logoUrl?: string;
+      website?: string;
+    };
+    facilities: Array<{
+      name: string;
+      nameAr: string;
+      code: string;
+      location: string;
+      facilityType: string;
+      annualCapacityTonnes: number;
+    }>;
+    industrialSpecifications: string[];
+    primaryMinerals: MineralFamily[];
+    teamMembers: Array<{
+      name: string;
+      nameAr: string;
+      email: string;
+      role: UserRole;
+      department: string;
+      speciality: string;
+      clearanceLevel: ClearanceLevel;
+      phone?: string;
+    }>;
+  }) => {
+    const compId = 'COMP_' + (data.company.code || 'MAIN').toUpperCase();
+    const newCompany: Company = {
+      id: compId,
+      code: data.company.code.toUpperCase() || 'COMP',
+      name: data.company.name,
+      nameAr: data.company.nameAr || data.company.name,
+      registrationNumber: data.company.registrationNumber,
+      taxNumber: data.company.taxNumber,
+      headquarters: data.company.headquarters,
+      currency: data.company.currency || 'OMR',
+      logoUrl: data.company.logoUrl,
+      industrialSpecifications: data.industrialSpecifications,
+      primaryMineralTypes: data.primaryMinerals,
+      website: data.company.website
+    };
+
+    const newPlants: Plant[] = data.facilities.map((f, idx) => ({
+      id: `PLANT_${newCompany.code}_${f.code || idx + 1}`,
+      companyId: compId,
+      code: f.code || `P0${idx + 1}`,
+      name: f.name,
+      nameAr: f.nameAr || f.name,
+      location: f.location,
+      timezone: 'Asia/Muscat',
+      facilityType: f.facilityType,
+      annualCapacityTonnes: f.annualCapacityTonnes,
+      isActive: true
+    }));
+
+    const superAdminUser: User = {
+      id: 'USR_SUPER_ADMIN_' + Date.now(),
+      name: data.superAdmin.name,
+      nameAr: data.superAdmin.nameAr || data.superAdmin.name,
+      email: data.superAdmin.email,
+      role: 'General Manager',
+      companyId: compId,
+      allowedPlantIds: [], // All plants
+      department: 'Executive Governance & Super Admin',
+      speciality: data.superAdmin.speciality,
+      clearanceLevel: 5,
+      phone: data.superAdmin.phone,
+      isActive: true
+    };
+
+    const newTeamUsers: User[] = data.teamMembers.map((m, idx) => ({
+      id: `USR_TEAM_${Date.now()}_${idx}`,
+      name: m.name,
+      nameAr: m.nameAr || m.name,
+      email: m.email,
+      role: m.role,
+      companyId: compId,
+      allowedPlantIds: [],
+      department: m.department,
+      speciality: m.speciality,
+      clearanceLevel: m.clearanceLevel,
+      phone: m.phone,
+      isActive: true
+    }));
+
+    const allNewUsers = [superAdminUser, ...newTeamUsers];
+
+    setCompanies(prev => [newCompany, ...prev.filter(c => c.id !== compId)]);
+    setPlants(prev => [...newPlants, ...prev]);
+    setUsers(prev => [...allNewUsers, ...prev]);
+
+    setActiveCompanyId(compId);
+    if (newPlants.length > 0) setActivePlantId(newPlants[0].id);
+    setActiveUserId(superAdminUser.id);
+
+    setIsFirstTimeSetupComplete(true);
+    setShowOnboardingWizard(false);
+
+    try {
+      localStorage.setItem('INDUSTRIAL_MINERALS_ERP_FIRST_TIME_DONE', 'true');
+      localStorage.setItem('INDUSTRIAL_MINERALS_ERP_COMPANIES', JSON.stringify([newCompany, ...companies.filter(c => c.id !== compId)]));
+      localStorage.setItem('INDUSTRIAL_MINERALS_ERP_PLANTS', JSON.stringify([...newPlants, ...plants]));
+      localStorage.setItem('INDUSTRIAL_MINERALS_ERP_USERS', JSON.stringify([...allNewUsers, ...users]));
+    } catch {}
+
+    logAudit(
+      'SECURITY',
+      'SuperAdmin',
+      'SUPER_ADMIN_INITIAL_ONBOARDING',
+      compId,
+      'SUCCESS',
+      undefined,
+      { company: newCompany, plants: newPlants, superAdmin: superAdminUser, teamCount: newTeamUsers.length },
+      `Super Admin ${superAdminUser.name} registered company "${newCompany.name}" with ${newPlants.length} plants and ${allNewUsers.length} users.`
+    );
+
+    addAlert('success', `Enterprise Setup Complete: "${newCompany.name}" configured with Super Admin ${superAdminUser.name} (Clearance Level 5). Welcome to Industrial Minerals ERP!`);
+    return { success: true, message: 'Super Admin and Enterprise onboarding completed.' };
+  };
+
+  const addNewUser = (userData: {
+    name: string;
+    nameAr: string;
+    email: string;
+    role: UserRole;
+    department: string;
+    speciality: string;
+    clearanceLevel: ClearanceLevel;
+    phone?: string;
+  }) => {
+    const newUser: User = {
+      id: 'USR_' + Date.now(),
+      name: userData.name,
+      nameAr: userData.nameAr || userData.name,
+      email: userData.email,
+      role: userData.role,
+      companyId: activeCompany.id,
+      allowedPlantIds: [],
+      department: userData.department,
+      speciality: userData.speciality,
+      clearanceLevel: userData.clearanceLevel,
+      phone: userData.phone,
+      isActive: true
+    };
+    setUsers(prev => [newUser, ...prev]);
+    logAudit('SECURITY', 'UserManagement', 'CREATE_USER', newUser.id, 'SUCCESS', undefined, newUser, `User ${newUser.name} created with Clearance Level ${newUser.clearanceLevel} and speciality "${newUser.speciality}".`);
+    addAlert('success', `User ${newUser.name} added successfully with Clearance Level ${newUser.clearanceLevel}.`);
+    return { success: true, message: 'User created successfully.' };
+  };
+
+  const updateUserClearance = (userId: string, clearanceLevel: ClearanceLevel, speciality?: string) => {
+    const targetUser = users.find(u => u.id === userId);
+    if (!targetUser) return { success: false, message: 'User not found.' };
+
+    const previousData = { clearanceLevel: targetUser.clearanceLevel, speciality: targetUser.speciality };
+    setUsers(prev => prev.map(u => {
+      if (u.id === userId) {
+        return {
+          ...u,
+          clearanceLevel,
+          speciality: speciality !== undefined ? speciality : u.speciality
+        };
+      }
+      return u;
+    }));
+
+    logAudit(
+      'SECURITY',
+      'UserManagement',
+      'UPDATE_USER_CLEARANCE',
+      userId,
+      'SUCCESS',
+      previousData,
+      { clearanceLevel, speciality },
+      `Clearance updated for ${targetUser.name} from Level ${targetUser.clearanceLevel} to Level ${clearanceLevel} by ${activeUser.name}.`
+    );
+    addAlert('info', `Security clearance for ${targetUser.name} updated to Level ${clearanceLevel}.`);
+    return { success: true, message: 'User clearance updated.' };
+  };
+
+  const toggleUserActiveStatus = (userId: string) => {
+    const target = users.find(u => u.id === userId);
+    if (!target) return { success: false, message: 'User not found.' };
+
+    const newStatus = !target.isActive;
+    setUsers(prev => prev.map(u => u.id === userId ? { ...u, isActive: newStatus } : u));
+    logAudit('SECURITY', 'UserManagement', 'TOGGLE_USER_STATUS', userId, 'SUCCESS', { isActive: target.isActive }, { isActive: newStatus }, `User ${target.name} status changed to ${newStatus ? 'ACTIVE' : 'DEACTIVATED'}.`);
+    addAlert('info', `User ${target.name} is now ${newStatus ? 'Active' : 'Deactivated'}.`);
+    return { success: true, message: `User is now ${newStatus ? 'active' : 'deactivated'}.` };
+  };
+
+  const updateCompanyProfile = (companyId: string, updates: Partial<Company>) => {
+    const target = companies.find(c => c.id === companyId);
+    if (!target) return { success: false, message: 'Company not found.' };
+
+    setCompanies(prev => prev.map(c => c.id === companyId ? { ...c, ...updates } : c));
+    logAudit('SECURITY', 'SuperAdmin', 'UPDATE_COMPANY_PROFILE', companyId, 'SUCCESS', target, updates, `Company profile "${target.name}" updated by Super Admin.`);
+    addAlert('success', `Company profile updated successfully.`);
+    return { success: true, message: 'Company profile updated.' };
+  };
+
+  const addCompanyFacility = (facility: {
+    code: string;
+    name: string;
+    nameAr: string;
+    location: string;
+    facilityType: string;
+    annualCapacityTonnes: number;
+  }) => {
+    const newFacility: Plant = {
+      id: `PLANT_${activeCompany.code}_${facility.code || Date.now()}`,
+      companyId: activeCompany.id,
+      code: facility.code,
+      name: facility.name,
+      nameAr: facility.nameAr || facility.name,
+      location: facility.location,
+      timezone: 'Asia/Muscat',
+      facilityType: facility.facilityType,
+      annualCapacityTonnes: facility.annualCapacityTonnes,
+      isActive: true
+    };
+    setPlants(prev => [newFacility, ...prev]);
+    logAudit('SECURITY', 'SuperAdmin', 'ADD_PLANT_FACILITY', newFacility.id, 'SUCCESS', undefined, newFacility, `New facility ${newFacility.name} added with annual capacity ${newFacility.annualCapacityTonnes} t.`);
+    addAlert('success', `New facility "${newFacility.name}" added to ${activeCompany.name}.`);
+    return { success: true, message: 'Facility added.' };
+  };
+
+  const emergencyShutdownLine = (lineId: ProductionLineId, reason: string) => {
+    setProductionLines(prev => prev.map(l => l.id === lineId ? { ...l, currentStatus: 'DOWNTIME' } : l));
+    recordDowntime({
+      code: 'B001',
+      category: 'Breakdown',
+      description: `EMERGENCY SUPER ADMIN SHUTDOWN: ${reason}`,
+      lineId,
+      durationMinutes: 60,
+      notes: `Triggered by Super Admin ${activeUser.name} with mandatory audit reason: ${reason}`
+    });
+    logAudit('SECURITY', 'Production', 'EMERGENCY_LINE_SHUTDOWN', lineId, 'SUCCESS', undefined, { lineId, reason }, `Emergency line shutdown invoked by ${activeUser.name}. Reason: ${reason}`);
+    addAlert('error', `EMERGENCY SHUTDOWN: Production line ${lineId} has been stopped immediately. Reason: ${reason}`);
+    return { success: true, message: `Emergency shutdown executed for ${lineId}.` };
+  };
+
+  const toggleLineStatus = (lineId: ProductionLineId, status: 'RUNNING' | 'IDLE' | 'DOWNTIME' | 'MAINTENANCE') => {
+    setProductionLines(prev => prev.map(l => l.id === lineId ? { ...l, currentStatus: status } : l));
+    logAudit('INFO', 'Production', 'TOGGLE_LINE_STATUS', lineId, 'SUCCESS', undefined, { status }, `Line status set to ${status} by ${activeUser.name}.`);
+    addAlert('info', `Line ${lineId} status updated to ${status}.`);
+  };
+
+  const emergencyQCOverride = (sampleId: string, justification: string) => {
+    if (activeUser.clearanceLevel < 5 && activeUser.role !== 'General Manager') {
+      logAudit('SECURITY', 'QualityControl', 'EMERGENCY_QC_OVERRIDE', sampleId, 'DENIED', undefined, undefined, `User ${activeUser.name} attempted emergency override without Clearance Level 5.`);
+      addAlert('error', `Clearance Violation: Executive QC Override requires Clearance Level 5 (Super Admin). Your clearance is Level ${activeUser.clearanceLevel}.`);
+      return { success: false, message: 'Requires Clearance Level 5.' };
+    }
+
+    const sample = qcSamples.find(s => s.id === sampleId);
+    if (!sample) return { success: false, message: 'Sample not found.' };
+
+    const previousStatus = sample.status;
+    const coaNumber = sample.coaNumber || `COA-EXEC-OVERRIDE-${Date.now().toString().slice(-4)}`;
+
+    const updatedSample: QCSample = {
+      ...sample,
+      status: 'PASS',
+      coaGenerated: true,
+      coaNumber,
+      productionManagerAuthorized: true,
+      productionManagerUserId: activeUser.id,
+      authorizedTimestamp: new Date().toISOString(),
+      chemistNotes: `${sample.chemistNotes || ''}\n[EXECUTIVE SUPER ADMIN OVERRIDE]: Overridden to PASS by ${activeUser.name} (Clearance Level 5). Justification: ${justification}`
+    };
+
+    setQcSamples(prev => prev.map(s => s.id === sampleId ? updatedSample : s));
+
+    // Release linked stock items
+    setStockItems(prev => prev.map(item => {
+      if (item.qcSampleId === sampleId || item.batchNumber === sample.referenceId) {
+        return {
+          ...item,
+          status: 'Available',
+          isBlockedFromDispatch: false,
+          areaCode: 'BAY-EXEC-RELEASED',
+          lastUpdated: new Date().toISOString()
+        };
+      }
+      return item;
+    }));
+
+    // Approve production batch
+    setProductionBatches(prev => prev.map(b => {
+      if (b.id === sample.referenceId) {
+        return {
+          ...b,
+          qcStatus: 'PASS',
+          isApproved: true,
+          managerApprovalUserId: activeUser.id
+        };
+      }
+      return b;
+    }));
+
+    logAudit(
+      'SECURITY',
+      'QualityControl',
+      'EXECUTIVE_QC_OVERRIDE_RELEASE',
+      sample.sampleCode,
+      'FLAGGED',
+      { previousStatus },
+      { newStatus: 'PASS', coaNumber, justification, authorizedBy: activeUser.name },
+      `Emergency QC Override invoked by Super Admin ${activeUser.name} (Level 5). Material released. Justification: ${justification}`
+    );
+
+    addAlert('warning', `EXECUTIVE QC OVERRIDE APPLIED: Sample ${sample.sampleCode} released under Master Executive Authority with COA ${coaNumber}. Mandatory audit record logged.`);
+    return { success: true, message: 'QC Override applied.' };
+  };
+
   const resetToSyntheticBaseline = () => {
     localStorage.removeItem(LOCAL_STORAGE_KEY);
+    localStorage.removeItem('INDUSTRIAL_MINERALS_ERP_COMPANIES');
+    localStorage.removeItem('INDUSTRIAL_MINERALS_ERP_PLANTS');
+    localStorage.removeItem('INDUSTRIAL_MINERALS_ERP_USERS');
+    localStorage.removeItem('INDUSTRIAL_MINERALS_ERP_FIRST_TIME_DONE');
+    setCompanies(INITIAL_COMPANIES);
+    setPlants(INITIAL_PLANTS);
+    setUsers(INITIAL_USERS);
+    setActiveCompanyId('COMP_APEX');
+    setActivePlantId('PLANT_SOHAR_01');
+    setActiveUserId('USR_003');
+    setIsFirstTimeSetupComplete(false);
     setWeighbridgeTickets(INITIAL_WEIGHBRIDGE_TICKETS);
     setProductionBatches(INITIAL_PRODUCTION_BATCHES);
     setQcSamples(INITIAL_QC_SAMPLES);
@@ -1075,8 +1585,23 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         activeUser,
         allowedPlantsForUser,
         companies,
+        setCompanies,
         plants,
+        setPlants,
         users,
+        setUsers,
+        isFirstTimeSetupComplete,
+        showOnboardingWizard,
+        setShowOnboardingWizard,
+        completeSuperAdminOnboarding,
+        addNewUser,
+        updateUserClearance,
+        toggleUserActiveStatus,
+        updateCompanyProfile,
+        addCompanyFacility,
+        emergencyShutdownLine,
+        emergencyQCOverride,
+        toggleLineStatus,
         productGrades,
         productionLines,
         silos,
@@ -1105,7 +1630,8 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createBackup,
         simulateRestore,
         resetToSyntheticBaseline,
-        dismissAlert
+        dismissAlert,
+        logAudit
       }}
     >
       {children}

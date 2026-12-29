@@ -35,6 +35,9 @@ export const translations = {
     navSecurity: 'Security & Access Control',
     navAuditTrail: 'Audit Trail & Event Logs',
     navBackupRecovery: 'Backup & Disaster Recovery',
+    navProtocols: 'Engineering & Audit Protocols',
+    protocolsTitle: 'Engineering, Audit, Security & Privacy Governance Suite',
+    protocolsDesc: 'Master Requirements Traceability Matrix (RTM), Section 5 Structured Logging, Step 1-6 Debugging Protocols, Privacy-by-Design, and Automated Audit Verification.',
 
     // Common Buttons & Actions
     addRecord: 'Add Record',
@@ -72,7 +75,24 @@ export const translations = {
     auditTitle: 'Structured Audit Trail & Compliance Ledger',
     auditDesc: 'Immutable chronological ledger of record changes, approvals, system events, and security violations.',
     backupTitle: 'Backup Verification, Integrity Checks & Recovery',
-    backupDesc: 'Encrypted database snapshots, SHA-256 verification, and simulated point-in-time disaster recovery.'
+    backupDesc: 'Encrypted database snapshots, SHA-256 verification, and simulated point-in-time disaster recovery.',
+    
+    // Super Admin & Onboarding
+    navSuperAdmin: 'Super Admin Command Portal',
+    superAdminTitle: 'Super Admin Executive Portal & Departmental Control',
+    superAdminDesc: 'Global enterprise governance, departmental overrides, company profile & specifications, facilities, and clearance management.',
+    onboardingTitle: 'Enterprise Setup & Super Admin Onboarding',
+    onboardingDesc: 'Configure company identity, industrial specifications, plants/facilities, and team clearance levels.',
+    stepAdmin: 'Super Admin Registration',
+    stepCompany: 'Company Identity & Logo',
+    stepFacilities: 'Facilities & Plants',
+    stepSpecs: 'Industrial Specifications',
+    stepTeam: 'Admins, Team & Clearance',
+    clearanceLevel: 'Clearance Level',
+    speciality: 'Technical Speciality',
+    emergencyShutdown: 'Emergency Line Shutdown',
+    emergencyQCOverride: 'Executive QC Release Override',
+    reopenOnboarding: 'Rerun Setup Wizard'
   },
   ar: {
     appTitle: 'نظام إدارة موارد تصنيع المعادن الصناعية',
@@ -102,6 +122,9 @@ export const translations = {
     navSecurity: 'الأمن وإدارة الصلاحيات وفصل المهام',
     navAuditTrail: 'سجل التدقيق الشامل وتتبع التغييرات',
     navBackupRecovery: 'النسخ الاحتياطي والتعافي من الكوارث',
+    navProtocols: 'بروتوكولات الهندسة والتدقيق',
+    protocolsTitle: 'منظومة التدقيق الهندسي والأمني والامتثال الفني',
+    protocolsDesc: 'مصفوفة تتبع المتطلبات، التدقيق المنظم حسب البند 5، بروتوكولات تصحيح الأخطاء، حماية البيانات والخصوصية، والتحقق الآلي من فصل المهام.',
 
     // Common Buttons & Actions
     addRecord: 'إضافة سجل',
@@ -139,6 +162,23 @@ export const translations = {
     auditTitle: 'سجل التدقيق الشامل والامتثال الفني',
     auditDesc: 'سجل زمني ثابت وموثق لجميع التغييرات، الموافقات، التحذيرات، ومحاولات الوصول غير المصرح بها.',
     backupTitle: 'النسخ الاحتياطي والتحقق من سلامة البيانات والتعافي',
-    backupDesc: 'لقطات مشفرة لقواعد البيانات، التحقق عبر بصمة SHA-256، ومحاكاة الاستعادة بعد الكوارث.'
+    backupDesc: 'لقطات مشفرة لقواعد البيانات، التحقق عبر بصمة SHA-256، ومحاكاة الاستعادة بعد الكوارث.',
+
+    // Super Admin & Onboarding
+    navSuperAdmin: 'بوابة الإدارة العليا والتحكم بالمنظومة',
+    superAdminTitle: 'بوابة الإدارة العليا والتحكم بالأقسام',
+    superAdminDesc: 'الحوكمة الشاملة، تجاوزات الأقسام، ملف الشركة والمواصفات الصناعية، إدارة المنشآت ومستويات التصريح.',
+    onboardingTitle: 'إعداد المنظومة وتسجيل المدير العام للمؤسسة',
+    onboardingDesc: 'تهيئة هوية الشركة، المواصفات الصناعية، المنشآت والمصانع، ومستويات تصريح الفريق.',
+    stepAdmin: 'تسجيل المدير العام',
+    stepCompany: 'هوية الشركة والشعار',
+    stepFacilities: 'المنشآت والمصانع',
+    stepSpecs: 'المواصفات الصناعية والمعايير',
+    stepTeam: 'المسؤولون والتخصص والتصاريح',
+    clearanceLevel: 'مستوى التصريح الأمني',
+    speciality: 'التخصص الفني الدقيق',
+    emergencyShutdown: 'إيقاف طوارئ لخط الإنتاج',
+    emergencyQCOverride: 'تجاوز استثنائي لقرار ضبط الجودة',
+    reopenOnboarding: 'إعادة تشغيل معالج الإعداد'
   }
 };

@@ -33,7 +33,23 @@ export const INITIAL_COMPANIES: Company[] = [
     registrationNumber: 'CR-9048123-OM',
     taxNumber: 'OM-TAX-772190',
     headquarters: 'Sohar Freezone, Muscat, Oman',
-    currency: 'OMR'
+    currency: 'OMR',
+    logoUrl: 'https://images.unsplash.com/photo-1578328819058-b69f3a3b0f6b?auto=format&fit=crop&w=120&q=80',
+    industrialSpecifications: [
+      'ISO 13320:2020 Laser Diffraction PSD Standard',
+      'ASTM E313-20 Whiteness & Yellow Index Verification',
+      'DIN 53163 Pigment Photometric Brightness (Ry)',
+      'ISO 787-2 General Test Methods for Pigments (105°C Moisture)',
+      'ASTM D280 Stearic Acid Active Coating Surface LOI (0.85% - 1.15%)'
+    ],
+    primaryMineralTypes: [
+      'Ground Calcium Carbonate (GCC)',
+      'Coated Calcium Carbonate',
+      'Gypsum',
+      'Talc',
+      'Silica sand'
+    ],
+    website: 'https://apexminerals.com'
   },
   {
     id: 'COMP_GULF',
@@ -43,7 +59,19 @@ export const INITIAL_COMPANIES: Company[] = [
     registrationNumber: 'CR-1049281-SA',
     taxNumber: 'SA-TAX-889123',
     headquarters: 'Royal Commission, Yanbu, KSA',
-    currency: 'SAR'
+    currency: 'SAR',
+    logoUrl: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=120&q=80',
+    industrialSpecifications: [
+      'ISO 13320:2020 Laser Diffraction PSD Standard',
+      'API Spec 13A Drilling Fluids Heavy Barite & Calcium Carbonate',
+      'ASTM C110 Quicklime & Hydrated Lime Testing'
+    ],
+    primaryMineralTypes: [
+      'Ground Calcium Carbonate (GCC)',
+      'Talc',
+      'Silica sand'
+    ],
+    website: 'https://gulfminerals.sa'
   }
 ];
 
@@ -56,6 +84,8 @@ export const INITIAL_PLANTS: Plant[] = [
     nameAr: 'المصنع 01 - مجمع صحار للمعادن',
     location: 'Sohar Industrial Estate, Phase 5',
     timezone: 'Asia/Muscat (UTC+4)',
+    facilityType: 'Ultrafine Micronizing & Continuous Coating',
+    annualCapacityTonnes: 120000,
     isActive: true
   },
   {
@@ -66,6 +96,8 @@ export const INITIAL_PLANTS: Plant[] = [
     nameAr: 'المصنع 02 - منشأة ينبع للطحن الثقيل',
     location: 'Yanbu Industrial City, Light Sector',
     timezone: 'Asia/Riyadh (UTC+3)',
+    facilityType: 'Heavy Ball Milling & Classification',
+    annualCapacityTonnes: 180000,
     isActive: true
   }
 ];
@@ -80,6 +112,9 @@ export const INITIAL_USERS: User[] = [
     companyId: 'COMP_APEX',
     allowedPlantIds: [], // All plants
     department: 'Executive Management',
+    speciality: 'Industrial Minerals Strategy & Mining Governance',
+    clearanceLevel: 5,
+    phone: '+968 9123 4567',
     isActive: true
   },
   {
@@ -91,6 +126,9 @@ export const INITIAL_USERS: User[] = [
     companyId: 'COMP_APEX',
     allowedPlantIds: ['PLANT_SOHAR_01'],
     department: 'Plant Operations',
+    speciality: 'Crushing Circuits & Continuous Plant Operations',
+    clearanceLevel: 4,
+    phone: '+968 9234 5678',
     isActive: true
   },
   {
@@ -102,6 +140,9 @@ export const INITIAL_USERS: User[] = [
     companyId: 'COMP_APEX',
     allowedPlantIds: ['PLANT_SOHAR_01'],
     department: 'Production',
+    speciality: 'Raymond & Vertical Roller Mill Optimization',
+    clearanceLevel: 4,
+    phone: '+968 9345 6789',
     isActive: true
   },
   {
@@ -113,6 +154,9 @@ export const INITIAL_USERS: User[] = [
     companyId: 'COMP_APEX',
     allowedPlantIds: ['PLANT_SOHAR_01'],
     department: 'Production Engineering',
+    speciality: 'Air Classifier RPM & Dynamic Particle Separation',
+    clearanceLevel: 3,
+    phone: '+968 9456 7890',
     isActive: true
   },
   {
@@ -124,6 +168,9 @@ export const INITIAL_USERS: User[] = [
     companyId: 'COMP_APEX',
     allowedPlantIds: ['PLANT_SOHAR_01'],
     department: 'Plant Floor',
+    speciality: 'Continuous Shift Execution & Bag Packing Line Balancing',
+    clearanceLevel: 2,
+    phone: '+968 9567 8901',
     isActive: true
   },
   {
@@ -135,6 +182,9 @@ export const INITIAL_USERS: User[] = [
     companyId: 'COMP_APEX',
     allowedPlantIds: ['PLANT_SOHAR_01'],
     department: 'Quality Assurance & QC',
+    speciality: 'Mineralogy, XRD/XRF & Laser Diffraction Metrology',
+    clearanceLevel: 4,
+    phone: '+968 9678 9012',
     isActive: true
   },
   {
@@ -146,6 +196,9 @@ export const INITIAL_USERS: User[] = [
     companyId: 'COMP_APEX',
     allowedPlantIds: ['PLANT_SOHAR_01'],
     department: 'Laboratory',
+    speciality: 'Malvern Mastersizer & Stearic Acid LOI Wet Chemistry',
+    clearanceLevel: 3,
+    phone: '+968 9789 0123',
     isActive: true
   },
   {
@@ -157,6 +210,9 @@ export const INITIAL_USERS: User[] = [
     companyId: 'COMP_APEX',
     allowedPlantIds: ['PLANT_SOHAR_01'],
     department: 'Warehouse & Logistics',
+    speciality: 'FIFO Pallet Management & Barcode Serialization',
+    clearanceLevel: 2,
+    phone: '+968 9890 1234',
     isActive: true
   },
   {
@@ -168,6 +224,9 @@ export const INITIAL_USERS: User[] = [
     companyId: 'COMP_APEX',
     allowedPlantIds: [],
     department: 'Finance & Accounting',
+    speciality: 'Mineral Extraction Costing & Multi-Ledger Reconciliation',
+    clearanceLevel: 4,
+    phone: '+968 9901 2345',
     isActive: true
   },
   {
@@ -179,17 +238,23 @@ export const INITIAL_USERS: User[] = [
     companyId: 'COMP_GULF',
     allowedPlantIds: ['PLANT_YANBU_02'],
     department: 'Plant Operations',
+    speciality: 'Ball Mill Closed-Circuit Grinding Systems',
+    clearanceLevel: 4,
+    phone: '+966 50 123 4567',
     isActive: true
   },
   {
     id: 'USR_ADMIN',
-    name: 'System Admin (Governance)',
-    nameAr: 'مدير النظام (الحوكمة الفنية)',
+    name: 'System Admin (Super Governance)',
+    nameAr: 'المدير العام للنظام (الحوكمة الفائقة)',
     email: 'sysadmin@apexminerals.com',
     role: 'System Administrator',
     companyId: 'COMP_APEX',
     allowedPlantIds: [],
-    department: 'Information Technology',
+    department: 'Executive Governance & Technology',
+    speciality: 'Enterprise Architecture, RBAC & Offline Synchronizer',
+    clearanceLevel: 5,
+    phone: '+968 9000 0001',
     isActive: true
   }
 ];

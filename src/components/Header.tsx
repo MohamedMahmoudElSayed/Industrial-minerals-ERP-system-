@@ -45,7 +45,8 @@ export const Header: React.FC = () => {
     syncQueue,
     alerts,
     dismissAlert,
-    resetToSyntheticBaseline
+    resetToSyntheticBaseline,
+    setShowOnboardingWizard
   } = useERP();
 
   const t = translations[language];
@@ -56,7 +57,7 @@ export const Header: React.FC = () => {
   const availablePlants = plants.filter(p => p.companyId === activeCompanyId);
 
   return (
-    <header className="bg-slate-900 border-b border-slate-800 text-white sticky top-0 z-50">
+    <header className="bg-slate-900 border-b border-slate-800 text-white sticky top-0 z-40">
       {/* Top Banner for Alerts */}
       {alerts.length > 0 && (
         <div className="bg-slate-950 border-b border-slate-800 px-4 py-1.5 flex items-center justify-between text-xs">
@@ -85,22 +86,30 @@ export const Header: React.FC = () => {
 
       {/* Main App Bar */}
       <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        {/* Left: Brand & Governance Badge */}
+        {/* Left: Brand & Company Logo */}
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center font-bold text-white shadow-md shadow-amber-950/40">
-            <Factory className="w-5 h-5 text-white" />
-          </div>
+          {activeCompany.logoUrl ? (
+            <img
+              src={activeCompany.logoUrl}
+              alt={activeCompany.name}
+              className="w-9 h-9 rounded-lg object-cover border border-amber-500/40 shadow-md shadow-amber-950/40"
+            />
+          ) : (
+            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center font-bold text-white shadow-md shadow-amber-950/40">
+              <Factory className="w-5 h-5 text-white" />
+            </div>
+          )}
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-semibold tracking-wide text-white">
                 {language === 'ar' ? t.appTitle : 'INDUSTRIAL MINERALS ERP'}
               </h1>
-              <span className="px-2 py-0.5 text-[10px] font-mono tracking-wider font-semibold rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                GOVERNANCE V1.0
+              <span className="px-1.5 py-0.5 text-[9px] font-mono tracking-wider font-bold rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                L5 GOVERNANCE
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">
-              {language === 'ar' ? t.appSubtitle : 'Multi-Company & Multi-Plant Manufacturing System'}
+            <p className="text-[11px] text-slate-400 truncate max-w-xs sm:max-w-md">
+              {language === 'ar' ? activeCompany.nameAr : activeCompany.name} • {activePlant.name}
             </p>
           </div>
         </div>
@@ -144,7 +153,7 @@ export const Header: React.FC = () => {
             </select>
           </div>
 
-          {/* Active User & Role Switcher */}
+          {/* Active User & Clearance Switcher */}
           <div className="flex items-center bg-slate-800/80 border border-slate-700 rounded-md px-2.5 py-1 text-slate-300">
             <UserCheck className="w-3.5 h-3.5 text-emerald-400 mr-1.5 ml-1.5" />
             <select
@@ -154,11 +163,21 @@ export const Header: React.FC = () => {
             >
               {users.map(u => (
                 <option key={u.id} value={u.id} className="bg-slate-800 text-white">
-                  {language === 'ar' ? u.nameAr : u.name} — [{u.role}]
+                  {language === 'ar' ? u.nameAr : u.name} — [L{u.clearanceLevel} {u.role}]
                 </option>
               ))}
             </select>
           </div>
+
+          {/* Onboarding Wizard Launcher Button */}
+          <button
+            onClick={() => setShowOnboardingWizard(true)}
+            className="flex items-center gap-1 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 px-2 py-1 rounded text-xs transition cursor-pointer"
+            title="Open Super Admin & Enterprise Setup Wizard"
+          >
+            <RotateCw className="w-3 h-3 text-amber-400" />
+            <span className="hidden sm:inline font-semibold">{language === 'ar' ? 'معالج الإعداد' : 'Setup Wizard'}</span>
+          </button>
         </div>
 
         {/* Right Controls: Offline Toggle, Sync Indicator, Language Switcher */}

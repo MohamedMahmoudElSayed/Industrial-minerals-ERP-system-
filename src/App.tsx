@@ -20,6 +20,9 @@ import { SyncEngineView } from './components/SyncEngineView';
 import { SecurityGovernanceView } from './components/SecurityGovernanceView';
 import { AuditTrailView } from './components/AuditTrailView';
 import { BackupRecoveryView } from './components/BackupRecoveryView';
+import { SuperAdminPortalView } from './components/SuperAdminPortalView';
+import { SuperAdminOnboardingWizard } from './components/SuperAdminOnboardingWizard';
+import { ComplianceAuditProtocolView } from './components/ComplianceAuditProtocolView';
 
 const MainLayout: React.FC = () => {
   const { language } = useERP();
@@ -29,6 +32,9 @@ const MainLayout: React.FC = () => {
 
   return (
     <div className={`min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans ${isRtl ? 'rtl' : 'ltr'}`} dir={isRtl ? 'rtl' : 'ltr'}>
+      {/* Super Admin Onboarding Modal (Auto-prompts on first time or upon user request) */}
+      <SuperAdminOnboardingWizard />
+
       {/* Top Application Bar */}
       <Header />
 
@@ -41,6 +47,8 @@ const MainLayout: React.FC = () => {
         <main className="flex-1 p-4 sm:p-6 overflow-y-auto max-h-[calc(100vh-56px)] bg-slate-950">
           <div className="max-w-7xl mx-auto">
             {activeTab === 'overview' && <DashboardView setActiveTab={setActiveTab} />}
+            {activeTab === 'superadmin' && <SuperAdminPortalView />}
+            {activeTab === 'protocols' && <ComplianceAuditProtocolView />}
             {activeTab === 'weighbridge' && <WeighbridgeView />}
             {activeTab === 'production' && <ProductionView />}
             {activeTab === 'monitoring' && <EquipmentMonitoringView />}

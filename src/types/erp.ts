@@ -30,6 +30,8 @@ export type UserRole =
   | 'Security Personnel'
   | 'System Administrator';
 
+export type ClearanceLevel = 1 | 2 | 3 | 4 | 5;
+
 export interface User {
   id: string;
   name: string;
@@ -39,6 +41,10 @@ export interface User {
   companyId: string;
   allowedPlantIds: string[]; // empty means all plants in authorized company
   department: string;
+  speciality?: string;
+  clearanceLevel: ClearanceLevel;
+  phone?: string;
+  avatarUrl?: string;
   isActive: boolean;
 }
 
@@ -51,6 +57,10 @@ export interface Company {
   taxNumber: string;
   headquarters: string;
   currency: string;
+  logoUrl?: string;
+  industrialSpecifications?: string[];
+  primaryMineralTypes?: MineralFamily[];
+  website?: string;
 }
 
 export interface Plant {
@@ -61,6 +71,8 @@ export interface Plant {
   nameAr: string;
   location: string;
   timezone: string;
+  facilityType?: string;
+  annualCapacityTonnes?: number;
   isActive: boolean;
 }
 

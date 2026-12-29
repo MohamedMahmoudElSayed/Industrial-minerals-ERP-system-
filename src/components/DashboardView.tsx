@@ -26,7 +26,8 @@ import {
   Layers,
   ArrowRight,
   ShieldCheck,
-  Zap
+  Zap,
+  FileCheck2
 } from 'lucide-react';
 
 interface DashboardViewProps {
@@ -303,6 +304,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ setActiveTab }) =>
                 <span>Run Negative Security Tests</span>
               </div>
               <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
+            </button>
+
+            <button
+              onClick={() => setActiveTab('protocols')}
+              className="w-full bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 p-2.5 rounded-lg flex items-center justify-between transition cursor-pointer text-left font-medium"
+            >
+              <div className="flex items-center gap-2.5">
+                <FileCheck2 className="w-4 h-4 text-amber-400" />
+                <span>Audit Protocols Suite (RTM / Debug / Privacy)</span>
+              </div>
+              <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded font-mono font-bold">
+                100%
+              </span>
             </button>
           </div>
         </div>

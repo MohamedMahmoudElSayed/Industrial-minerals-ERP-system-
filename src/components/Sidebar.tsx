@@ -19,11 +19,14 @@ import {
   ShieldCheck,
   FileText,
   DatabaseBackup,
-  Layers
+  Layers,
+  FileCheck2
 } from 'lucide-react';
 
 export type NavTabId =
   | 'overview'
+  | 'superadmin'
+  | 'protocols'
   | 'weighbridge'
   | 'production'
   | 'monitoring'
@@ -40,7 +43,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => {
-  const { language, syncQueue, qcSamples, conditionReadings } = useERP();
+  const { language, syncQueue, qcSamples, conditionReadings, activeUser } = useERP();
   const t = translations[language];
 
   // Badges
@@ -48,11 +51,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => 
   const pendingQc = qcSamples.filter(q => q.status === 'PENDING').length;
   const alarms = conditionReadings.filter(c => c.hasAlarm).length;
 
-  const navItems: { id: NavTabId; label: string; icon: React.ReactNode; badge?: number; badgeColor?: string }[] = [
+  const navItems: { id: NavTabId; label: string; icon: React.ReactNode; badge?: string | number; badgeColor?: string }[] = [
     {
       id: 'overview',
       label: t.navOverview,
       icon: <LayoutDashboard className="w-4 h-4 shrink-0" />
+    },
+    {
+      id: 'superadmin',
+      label: t.navSuperAdmin || 'Super Admin Command Portal',
+      icon: <ShieldCheck className="w-4 h-4 shrink-0 text-amber-400" />,
+      badge: `L${activeUser.clearanceLevel}`,
+      badgeColor: activeUser.clearanceLevel === 5 ? 'bg-amber-600' : 'bg-slate-700'
+    },
+    {
+      id: 'protocols',
+      label: t.navProtocols || 'Engineering & Audit Protocols',
+      icon: <FileCheck2 className="w-4 h-4 shrink-0 text-amber-400" />,
+      badge: '100%',
+      badgeColor: 'bg-emerald-600'
     },
     {
       id: 'weighbridge',
