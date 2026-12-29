@@ -1,0 +1,6 @@
+{
+  "name": "Industrial Minerals ERP",
+  "description": "Multi-Company, Multi-Plant Industrial Minerals Manufacturing ERP — Engineering, Quality, Audit, and Operational Governance Platform",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
