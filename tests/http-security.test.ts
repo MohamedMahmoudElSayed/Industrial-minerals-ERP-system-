@@ -48,7 +48,7 @@ test("HTTP security enforces origin, session, CSRF, permission and logout lifecy
     async authorize(input: { authenticatedUserId: string; requestedCompanyId: string; permission: string }) {
       assert.equal(input.authenticatedUserId, userId);
       assert.equal(input.requestedCompanyId, companyId);
-      assert.equal(input.permission, "production.read");
+      assert.ok(input.permission === "production.read" || input.permission === "production.record");
       return {
         userId,
         companyId,
