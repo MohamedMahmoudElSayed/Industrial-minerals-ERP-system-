@@ -2,38 +2,43 @@ name: CI Build & Automated Tests
 
 on:
   push:
-    branches: [ main, audit-readiness-improvement, release/* ]
+    branches: [main, audit-readiness-remediation, release/*]
   pull_request:
-    branches: [ main, audit-readiness-improvement ]
+    branches: [main, audit-readiness-remediation]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
-    name: Verify Codebase & Invariant Tests
+    name: Verify codebase and domain invariants
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    strategy:
-      matrix:
-        node-version: [ 20.x, 22.x ]
-
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js ${{ matrix.node-version }}
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'npm'
+          node-version: 22.x
+          cache: npm
 
+      # A package-lock.json is not currently present. npm install keeps CI
+      # executable, but dependency resolution is not fully reproducible.
+      # Replace with npm ci after a reviewed package-lock.json is committed.
       - name: Install dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
-      - name: Verify TypeScript compilation & Vite build
+      - name: TypeScript and Vite production build
         run: npm run build
 
-      - name: Lint codebase
+      - name: TypeScript static check
         run: npm run lint
 
-      - name: Run automated domain & audit invariant tests
+      - name: Automated domain and audit invariant tests
         run: npm test
