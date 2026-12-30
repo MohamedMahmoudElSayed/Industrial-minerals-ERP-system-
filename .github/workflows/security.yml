@@ -2,7 +2,7 @@ name: Security & Secret Scanning
 
 on:
   push:
-    branches: [main, audit-readiness-remediation]
+    branches: [main, audit-readiness-remediation, enterprise-authentication-sec1b]
   pull_request:
     branches: [main, audit-readiness-remediation]
   schedule:
