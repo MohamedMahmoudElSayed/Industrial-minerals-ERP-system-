@@ -2,7 +2,7 @@ name: CI Build & Automated Tests
 
 on:
   push:
-    branches: [main, audit-readiness-remediation, release/*]
+    branches: [main, audit-readiness-remediation, enterprise-authentication-sec1b, release/*]
   pull_request:
     branches: [main, audit-readiness-remediation]
 
