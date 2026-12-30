@@ -38,9 +38,9 @@ CREATE TABLE app.users (
     CHECK (status IN ('INVITED', 'ACTIVE', 'LOCKED', 'DISABLED')),
   mfa_enrolled_at timestamptz,
   password_changed_at timestamptz,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (lower(email))
+  created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE UNIQUE INDEX users_email_ci_uq ON app.users (lower(email));
 
 CREATE TABLE app.company_memberships (
   membership_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
