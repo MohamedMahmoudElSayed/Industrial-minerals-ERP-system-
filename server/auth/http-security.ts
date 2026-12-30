@@ -33,6 +33,18 @@ function state(response: Response): RequestSecurityState | undefined {
   return response.locals.erpSecurity as RequestSecurityState | undefined;
 }
 
+function cookieValue(request: Request, name: string): string | undefined {
+  const header = request.headers.cookie;
+  if (!header) return undefined;
+  for (const part of header.split(";")) {
+    const separator = part.indexOf("=");
+    if (separator < 1 || part.slice(0, separator).trim() !== name) continue;
+    const value = part.slice(separator + 1).trim();
+    return /^[A-Za-z0-9_-]{43}$/.test(value) ? value : undefined;
+  }
+  return undefined;
+}
+
 function requestBody(request: Request): Record<string, unknown> {
   return request.body !== null && typeof request.body === "object" &&
     !Array.isArray(request.body) ? request.body as Record<string, unknown> : {};
@@ -81,7 +93,7 @@ export function createHttpSecurity(options: HttpSecurityOptions) {
       }
       response.cookie(SESSION_COOKIE, result.sessionToken, {
         httpOnly: true, secure: true, sameSite: "strict", path: "/",
-        maxAge: Math.min(SESSION_MAX_AGE_MS, result.expiresAt.getTime() - Date.now()),
+        maxAge: Math.max(0, Math.min(24 * 60 * 60 * 1000, result.expiresAt.getTime() - Date.now())),
       });
       response.setHeader("Cache-Control", "no-store");
       response.status(200).json({
@@ -95,7 +107,7 @@ export function createHttpSecurity(options: HttpSecurityOptions) {
   };
 
   const authenticate: RequestHandler = async (request, response, next) => {
-    const token = request.cookies?.[SESSION_COOKIE];
+    const token = cookieValue(request, SESSION_COOKIE);
     try {
       const session = await options.auth.authenticateSession(token);
       if (!session) {
