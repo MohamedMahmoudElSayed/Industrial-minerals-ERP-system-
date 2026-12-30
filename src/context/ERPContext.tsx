@@ -22,6 +22,8 @@ import {
   StockItem,
   ConditionReading,
   DowntimeRecord,
+  DowntimeCodeDefinition,
+  DowntimeCategory,
   SyncTransaction,
   AuditLogEntry,
   BackupRecord,
@@ -47,6 +49,7 @@ import {
   INITIAL_STOCK_ITEMS,
   INITIAL_CONDITION_READINGS,
   INITIAL_DOWNTIME_RECORDS,
+  STANDARD_DOWNTIME_CODES,
   INITIAL_SYNC_TRANSACTIONS,
   INITIAL_AUDIT_LOGS,
   INITIAL_BACKUPS
@@ -92,6 +95,7 @@ interface ERPContextType {
   stockItems: StockItem[];
   conditionReadings: ConditionReading[];
   downtimeRecords: DowntimeRecord[];
+  standardDowntimeCodes: DowntimeCodeDefinition[];
   syncQueue: SyncTransaction[];
   auditLogs: AuditLogEntry[];
   backupRecords: BackupRecord[];
@@ -200,7 +204,7 @@ interface ERPContextType {
     voltageVolts: number;
     notes?: string;
   }) => { success: boolean; hasAlarm: boolean; message: string };
-  recordDowntime: (record: Omit<DowntimeRecord, 'id'>) => { success: boolean; message: string };
+  recordDowntime: (record: Omit<DowntimeRecord, 'id' | 'date' | 'timeFrom' | 'timeTo'> & Partial<Pick<DowntimeRecord, 'date' | 'timeFrom' | 'timeTo'>>) => { success: boolean; message: string };
   recordQCTestResults: (sampleId: string, results: {
     d97Micron?: number;
     d50Micron?: number;
@@ -312,11 +316,36 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (stored) {
         const parsed = JSON.parse(stored);
         if (parsed.weighbridgeTickets) setWeighbridgeTickets(parsed.weighbridgeTickets);
-        if (parsed.productionBatches) setProductionBatches(parsed.productionBatches);
+        if (parsed.productionBatches) {
+          const normalizedBatches: ProductionBatch[] = (parsed.productionBatches as any[]).map(b => ({
+            ...b,
+            productionDate: b.productionDate || '2026-12-29'
+          }));
+          setProductionBatches(normalizedBatches);
+        }
         if (parsed.qcSamples) setQcSamples(parsed.qcSamples);
         if (parsed.stockItems) setStockItems(parsed.stockItems);
         if (parsed.conditionReadings) setConditionReadings(parsed.conditionReadings);
-        if (parsed.downtimeRecords) setDowntimeRecords(parsed.downtimeRecords);
+        if (parsed.downtimeRecords) {
+          const normalizedDT: DowntimeRecord[] = (parsed.downtimeRecords as any[]).map((dt: any) => {
+            const fallbackDate = dt.date || '2026-12-29';
+            const fallbackDuration = dt.durationMinutes || dt.downtimeMinutes || 30;
+            return {
+              ...dt,
+              date: fallbackDate,
+              timeFrom: dt.timeFrom || '08:00',
+              timeTo: dt.timeTo || '08:30',
+              durationMinutes: fallbackDuration,
+              downtimeMinutes: dt.downtimeMinutes || fallbackDuration,
+              downtimeHours: dt.downtimeHours || Number((fallbackDuration / 60).toFixed(2)),
+              code: dt.code || 'A001',
+              category: dt.category || 'Planned',
+              description: dt.description || 'Planned stoppage',
+              reason: dt.reason || dt.description || 'Operational stoppage'
+            };
+          });
+          setDowntimeRecords(normalizedDT);
+        }
         if (parsed.syncQueue) setSyncQueue(parsed.syncQueue);
         if (parsed.auditLogs) setAuditLogs(parsed.auditLogs);
         if (parsed.stockpiles) setStockpiles(parsed.stockpiles);
@@ -838,16 +867,64 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true, hasAlarm, message: 'Condition reading stored.' };
   };
 
-  // Downtime recording
-  const recordDowntime = (record: Omit<DowntimeRecord, 'id'>) => {
+  // Downtime recording (REQ-SHF-008 & Integrated Production Reporting)
+  const recordDowntime = (record: Omit<DowntimeRecord, 'id' | 'date' | 'timeFrom' | 'timeTo'> & Partial<Pick<DowntimeRecord, 'date' | 'timeFrom' | 'timeTo'>>) => {
+    let durationMinutes = record.durationMinutes;
+    // Calculate to - from duration if timeFrom and timeTo are provided
+    if (record.timeFrom && record.timeTo && (!durationMinutes || durationMinutes <= 0)) {
+      const [fH, fM] = record.timeFrom.split(':').map(Number);
+      const [tH, tM] = record.timeTo.split(':').map(Number);
+      let diff = (tH * 60 + tM) - (fH * 60 + fM);
+      if (diff <= 0) diff += 24 * 60; // Overnight shift wrap-around
+      durationMinutes = diff;
+    }
+    if (!durationMinutes || durationMinutes <= 0) {
+      durationMinutes = 30; // Sensible default
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+    const recDate = record.date || today;
+    const randomSuffix = Math.floor(100 + Math.random() * 900);
+    const recNumber = record.recordNumber || `DT-${recDate.replace(/-/g, '')}-${randomSuffix}`;
+    const hours = Number((durationMinutes / 60).toFixed(2));
+
     const newRecord: DowntimeRecord = {
       ...record,
-      id: 'DT_' + Date.now()
+      id: 'DT_' + Date.now(),
+      recordNumber: recNumber,
+      date: recDate,
+      timeFrom: record.timeFrom || '08:00',
+      timeTo: record.timeTo || '08:30',
+      durationMinutes,
+      downtimeMinutes: durationMinutes,
+      downtimeHours: hours,
+      code: record.code,
+      category: record.category,
+      description: record.description,
+      reason: record.reason || record.description,
+      correctiveAction: record.correctiveAction,
+      reportedByUserId: record.reportedByUserId || activeUser.id,
+      companyId: record.companyId || activeCompany.id,
+      plantId: record.plantId || activePlant.id,
+      shiftId: record.shiftId || 'S1'
     };
+
     setDowntimeRecords(prev => [newRecord, ...prev]);
-    logAudit('INFO', 'Production', 'RECORD_DOWNTIME', record.code, 'SUCCESS', undefined, newRecord, `Line: ${record.lineId}, Duration: ${record.durationMinutes} min`);
-    addAlert('info', `Downtime logged: Code ${record.code} (${record.durationMinutes} min) for line ${record.lineId}.`);
-    return { success: true, message: 'Downtime logged.' };
+    logAudit(
+      'INFO',
+      'Production',
+      'RECORD_DOWNTIME',
+      record.code,
+      'SUCCESS',
+      undefined,
+      newRecord,
+      `Line: ${record.lineId}, Shift: ${newRecord.shiftId}, Code: ${record.code} [${record.category}], Duration: ${durationMinutes} min (${hours} h), Reason: ${newRecord.reason}`
+    );
+    addAlert(
+      'info',
+      `Downtime recorded [${recNumber}]: Line ${record.lineId} (${durationMinutes} min / ${hours} h) - Code ${record.code} [${record.category}].`
+    );
+    return { success: true, message: 'Downtime logged successfully.' };
   };
 
   // 4. LABORATORY QUALITY CONTROL & COA (REQ-QC-001 to REQ-QC-018)
@@ -1451,10 +1528,19 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const emergencyShutdownLine = (lineId: ProductionLineId, reason: string) => {
     setProductionLines(prev => prev.map(l => l.id === lineId ? { ...l, currentStatus: 'DOWNTIME' } : l));
+    const now = new Date();
+    const curTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const futureHour = (now.getHours() + 1) % 24;
+    const futureTime = `${String(futureHour).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const today = now.toISOString().split('T')[0];
     recordDowntime({
+      date: today,
+      timeFrom: curTime,
+      timeTo: futureTime,
       code: 'B001',
       category: 'Breakdown',
       description: `EMERGENCY SUPER ADMIN SHUTDOWN: ${reason}`,
+      reason,
       lineId,
       durationMinutes: 60,
       notes: `Triggered by Super Admin ${activeUser.name} with mandatory audit reason: ${reason}`
@@ -1612,6 +1698,7 @@ export const ERPProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         stockItems,
         conditionReadings,
         downtimeRecords,
+        standardDowntimeCodes: STANDARD_DOWNTIME_CODES,
         syncQueue,
         auditLogs,
         backupRecords,

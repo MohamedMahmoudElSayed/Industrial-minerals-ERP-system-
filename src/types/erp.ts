@@ -183,14 +183,35 @@ export interface ShiftDefinition {
   isOvernight: boolean;
 }
 
+export type DowntimeCategory = 'Planned' | 'Breakdown' | 'Process' | 'Labor' | 'Quality' | 'External';
+
+export interface DowntimeCodeDefinition {
+  code: string;
+  category: DowntimeCategory;
+  description: string;
+  descriptionAr: string;
+}
+
 export interface DowntimeRecord {
   id: string;
-  code: string; // e.g. A001, B001, C001
-  category: 'Planned' | 'Breakdown' | 'Process' | 'Labor' | 'Quality' | 'External';
-  description: string;
+  recordNumber?: string;
+  companyId?: string;
+  plantId?: string;
   lineId: ProductionLineId;
-  durationMinutes: number;
-  notes: string;
+  shiftId?: ShiftId;
+  date: string; // YYYY-MM-DD
+  timeFrom: string; // HH:mm
+  timeTo: string; // HH:mm
+  durationMinutes: number; // to - from (in minutes)
+  downtimeMinutes?: number; // to - from
+  downtimeHours?: number; // durationMinutes / 60
+  code: string; // e.g. A001, B001, C001, etc.
+  category: DowntimeCategory;
+  description: string;
+  reason?: string;
+  correctiveAction?: string;
+  reportedByUserId?: string;
+  notes?: string;
 }
 
 export interface ConditionReading {
