@@ -100,6 +100,7 @@ CREATE TABLE app.audit_events (
   change_summary jsonb NOT NULL DEFAULT '{}'::jsonb,
   FOREIGN KEY (company_id, plant_id)
     REFERENCES app.plants(company_id, plant_id),
+  CHECK (plant_id IS NULL OR company_id IS NOT NULL),
   CHECK (jsonb_typeof(change_summary) = 'object')
 );
 CREATE INDEX audit_events_company_time_idx
