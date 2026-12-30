@@ -129,7 +129,7 @@ export function createHttpSecurity(options: HttpSecurityOptions) {
     }
     const current = state(response);
     const token = request.get("x-erp-csrf-token");
-    const sessionToken = request.cookies?.[SESSION_COOKIE];
+    const sessionToken = cookieValue(request, SESSION_COOKIE);
     if (!current || !await options.auth.verifyCsrfToken(sessionToken, token)) {
       response.status(403).json({ error: "CSRF validation failed" });
       return;
