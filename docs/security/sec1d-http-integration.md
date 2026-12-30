@@ -41,3 +41,18 @@ Do not merge or deploy until:
 - Independent security review and production configuration review are signed off.
 
 Status: implementation foundation only; not production authentication or deployment approval.
+
+
+## SEC1-E integration verification additions
+
+The branch now includes automated HTTP middleware tests in `tests/http-security.test.ts`. They exercise:
+- rejection of an unapproved Origin at login;
+- successful login and secure, HttpOnly, SameSite=Strict session cookie attributes;
+- authenticated protected read;
+- rejection of a state-changing request without a CSRF token;
+- acceptance of a session-bound CSRF token;
+- logout revocation and rejection of the revoked session.
+
+The branch also includes `tests/authorized-transaction.test.ts`, covering transaction-local tenant context on the same checked-out PostgreSQL client, commit on success, and rollback/release on failure.
+
+These tests use injected test doubles for authentication, authorization and PostgreSQL. They verify middleware orchestration and transaction handling, not live Argon2id hashing, a deployed PostgreSQL service adapter, production rate limiting, or complete ERP route integration. Those remain release blockers.
