@@ -82,7 +82,7 @@ BEGIN
     SELECT 1 FROM app.company_memberships
      WHERE user_id = '20000000-0000-4000-8000-000000000099'
   ) THEN
-    RAISE EXCEPTION 'RLS failure: another user's membership is visible';
+    RAISE EXCEPTION 'RLS failure: another user membership is visible';
   END IF;
 END
 $$;
