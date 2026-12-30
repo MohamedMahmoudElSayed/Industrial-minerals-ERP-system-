@@ -36,12 +36,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
 
-      - name: Apply security foundation migration to disposable PostgreSQL
+      - name: Apply security foundation migrations to disposable PostgreSQL
         env:
           PGPASSWORD: test-only-password
         run: |
           psql --host 127.0.0.1 --username postgres --dbname minerals_test \
             --set ON_ERROR_STOP=1 --file database/migrations/0001_security_foundation.sql
+          psql --host 127.0.0.1 --username postgres --dbname minerals_test \
+            --set ON_ERROR_STOP=1 --file database/migrations/0002_membership_authorization_rls.sql
 
       - name: Verify tenant RLS and append-only audit controls
         env:
