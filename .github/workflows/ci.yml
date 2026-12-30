@@ -26,8 +26,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.x
-          cache: npm
-
       # Bootstrap a lockfile only if one is not yet committed. The
       # lockfile-bootstrap workflow commits it after a successful verification.
       - name: Ensure npm lockfile is available
