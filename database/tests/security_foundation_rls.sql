@@ -115,4 +115,3 @@ BEGIN
 END
 $$;
 
-DROP ROLE app_runtime_test;
