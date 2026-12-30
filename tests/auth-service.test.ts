@@ -132,3 +132,20 @@ test("session authentication rejects malformed and revoked tokens", async () => 
   assert.equal(await f.service.revokeSession(login.sessionToken, "correlation-f"), true);
   assert.equal(await f.service.authenticateSession(login.sessionToken), null);
 });
+
+test("CSRF token is session-bound and rejected after session revocation", async () => {
+  const f = fixture();
+  const login = await f.service.login({
+    email: "operator@example.test",
+    password: "correct horse battery staple",
+    sourceAddress: "192.0.2.10",
+    correlationId: "correlation-g",
+  });
+  assert.equal(login.ok, true);
+  if (!login.ok) return;
+  assert.equal(await f.service.verifyCsrfToken(login.sessionToken, login.csrfToken), true);
+  assert.equal(await f.service.verifyCsrfToken(login.sessionToken, "wrong-token"), false);
+  assert.equal(await f.service.verifyCsrfToken("invalid", login.csrfToken), false);
+  await f.service.revokeSession(login.sessionToken, "correlation-h");
+  assert.equal(await f.service.verifyCsrfToken(login.sessionToken, login.csrfToken), false);
+});
