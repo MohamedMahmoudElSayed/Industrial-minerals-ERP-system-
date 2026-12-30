@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 export type UserStatus = "INVITED" | "ACTIVE" | "LOCKED" | "DISABLED";
 
@@ -200,6 +200,18 @@ export class AuthService {
       sessionId: record.session.sessionId,
       expiresAt: record.session.expiresAt,
     };
+  }
+
+  async verifyCsrfToken(rawSessionToken: unknown, candidate: unknown): Promise<boolean> {
+    if (!validInput(rawSessionToken, 128) || !TOKEN_PATTERN.test(rawSessionToken) ||
+        !validInput(candidate, 128) || !TOKEN_PATTERN.test(candidate)) return false;
+    const record = await this.options.repository.findSessionByTokenHash(sha256(rawSessionToken));
+    if (!record || record.session.revokedAt !== null ||
+        record.userStatus !== "ACTIVE" ||
+        record.session.expiresAt.getTime() <= this.now().getTime()) return false;
+    const expected = record.session.csrfSecretHash;
+    const actual = sha256(candidate);
+    return expected.length === actual.length && timingSafeEqual(expected, actual);
   }
 
   async revokeSession(rawToken: unknown, correlationId: string): Promise<boolean> {
