@@ -138,7 +138,7 @@ export function createHttpSecurity(options: HttpSecurityOptions) {
   };
 
   const logout: RequestHandler = async (request, response) => {
-    const sessionToken = request.cookies?.[SESSION_COOKIE];
+    const sessionToken = cookieValue(request, SESSION_COOKIE);
     try {
       if (sessionToken) await options.auth.revokeSession(sessionToken, correlationId());
       clearSessionCookie(response);
