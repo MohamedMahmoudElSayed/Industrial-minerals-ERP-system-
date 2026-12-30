@@ -3,11 +3,11 @@
 [![CI Build & Test](https://github.com/MohamedMahmoudElSayed/Industrial-minerals-ERP-system-/actions/workflows/ci.yml/badge.svg)](https://github.com/MohamedMahmoudElSayed/Industrial-minerals-ERP-system-/actions)
 [![Security & Dependency Audit](https://github.com/MohamedMahmoudElSayed/Industrial-minerals-ERP-system-/actions/workflows/security.yml/badge.svg)](https://github.com/MohamedMahmoudElSayed/Industrial-minerals-ERP-system-/actions)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Audit Status](https://img.shields.io/badge/Audit%20Readiness-External%20Audit%20Ready-success.svg)](docs/audit/external-audit-evidence-index.md)
+[![Audit Status](https://img.shields.io/badge/Audit%20Readiness-Remediation%20In%20Progress-yellow.svg)](docs/audit/external-audit-evidence-index.md)
 
 An enterprise-grade, multi-tenant industrial resource planning and production execution platform engineered specifically for **Industrial Mineral Processing Operations** (Ground Calcium Carbonate — GCC, Coated GCC, Talc, Silica, Kaolin, Dolomite, Feldspar, Barite, and Gypsum).
 
-Engineered to fulfill external engineering, cybersecurity, and financial audit readiness under **ISO 27001**, **OWASP ASVS 4.0**, and **Egyptian Personal Data Protection Law No. 151 of 2020**.
+Designed with reference to engineering, cybersecurity, and privacy practices including **ISO/IEC 27001**, **OWASP ASVS**, and applicable Egyptian data-protection requirements. Referenced standards are design targets, not evidence of certification, legal compliance, or a completed independent audit. Verify each control against implementation and operating evidence.
 
 ---
 
@@ -126,7 +126,7 @@ npm run lint
 │   ├── data/                  # Initial baseline datasets and calibrations
 │   ├── types/                 # Formal TypeScript domain interfaces and invariants
 │   └── utils/                 # Logging, telemetry, cryptography, and formatting utilities
-├── tests/                     # Automated audit test suite (23 node:test specs)
+├── tests/                     # Automated tests (specification count must be reconciled with test files)
 ├── ARCHITECTURE.md            # Domain architecture specification
 ├── CONTRIBUTING.md            # Engineering contribution guidelines
 ├── DEVELOPMENT.md             # Local environment setup and testing practices
@@ -137,7 +137,9 @@ npm run lint
 
 ---
 
-## 📜 Compliance & Audit Readiness Standards
+## 📜 Referenced Standards and Audit Readiness
+
+The following are design references only. Listing a standard does not establish conformity, certification, legal compliance, or successful external audit. Maintain a control-to-code-to-test-to-operational-evidence traceability record for each applicable requirement.
 
 | Standard | Coverage Area | Implementation Reference |
 | :--- | :--- | :--- |
