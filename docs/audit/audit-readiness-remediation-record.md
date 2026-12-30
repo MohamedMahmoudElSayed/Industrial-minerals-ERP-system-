@@ -9,8 +9,8 @@
 
 | ID | Severity | Finding / evidence | Action on remediation branch | Remaining verification |
 |---|---|---|---|---|
-| AR-001 | High | `.github/workflows/ci.yml` ran `npm ci`, while no npm lockfile was present in the reviewed repository root. | CI now uses `npm install --no-audit --no-fund` temporarily so the workflow does not fail solely because a lockfile is absent. | Generate and review `package-lock.json`; then change CI to `npm ci` and verify clean-install reproducibility. |
-| AR-002 | High | `.github/workflows/security.yml` used `npm audit --audit-level=high || true`, suppressing a non-zero vulnerability result. | Removed the failure suppression; high/critical audit findings now fail the job. | Run workflow and triage actual dependency advisories. |
+| AR-001 | High | `.github/workflows/ci.yml` initially ran `npm ci` while no npm lockfile was present. The resolved Vite 8 dependency graph also conflicted with direct `esbuild ^0.25.0`. | Aligned direct esbuild to `^0.28.0`; generated and committed `package-lock.json` on the remediation branch. CI and security workflows now use `npm ci` against the committed lockfile. | Keep the lockfile updated only through reviewed dependency changes; verify clean-install CI on the final PR head. |
+| AR-002 | High | `.github/workflows/security.yml` used `npm audit --audit-level=high || true`, suppressing a non-zero vulnerability result. | Removed failure suppression; high/critical findings fail the job. | Initial locked dependency audit passed in run 52740605182; continue scheduled and PR audits. |
 | AR-003 | Medium | TruffleHog action was referenced through mutable `@main`. | Pinned to verified upstream commit `0c9fbff42893900f6cc15010c408d70d6013819c`. | Pin to a verified full commit SHA after confirming the release and action provenance; validate scan output and false-positive handling. |
 | AR-004 | High | README badge stated “External Audit Ready” and prose implied standards/legal compliance without linked independent evidence. | Changed badge to “Remediation In Progress” and clarified that standards are references, not proof of conformity or certification. | Review all marketing and control claims against implemented code and operating evidence. |
 | AR-005 | Medium | README describes 23 node:test specifications. | Counted 23 `test()` declarations across nine test files; the numerical claim is consistent. | Execute tests in CI and preserve dated run artifacts; assess test quality and negative cases. |
@@ -45,4 +45,4 @@ Configure via repository Settings → Rules → Rulesets (or Branches → Branch
 
 ## Verification status
 
-No application build, test suite, dependency scan, secret scan, penetration test, backup restore, or production deployment was executed by this remediation record authoring step. The GitHub Actions workflows must run and produce evidence before those controls can be marked verified.
+Application build, TypeScript check, and automated tests passed in the lockfile bootstrap workflow; 23/23 tests passed. The locked dependency audit and secret scan also passed in the referenced GitHub Actions run. These results verify the tested code path only; they do not constitute penetration testing, backup-restore evidence, production acceptance, external audit, or certification.
