@@ -2,7 +2,7 @@ name: PostgreSQL Security Foundation Tests
 
 on:
   push:
-    branches: [enterprise-security-foundation-phase-1]
+    branches: [enterprise-security-foundation-phase-1, enterprise-authentication-sec1b]
   pull_request:
     branches: [audit-readiness-remediation]
 
