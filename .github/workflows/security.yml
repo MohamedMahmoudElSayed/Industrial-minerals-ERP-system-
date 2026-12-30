@@ -44,11 +44,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.x
-      - name: Ensure npm lockfile is available
-        run: |
-          if [ ! -f package-lock.json ]; then
-            npm install --package-lock-only --ignore-scripts --no-fund
-          fi
+          cache: npm
 
       - name: Install exact locked dependencies
         run: npm ci --no-fund
