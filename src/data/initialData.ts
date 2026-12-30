@@ -23,7 +23,8 @@ import {
   BackupRecord,
   DowntimeRecord,
   DowntimeCodeDefinition,
-  DowntimeCategory
+  DowntimeCategory,
+  ShiftDefinition
 } from '../types/erp';
 
 export const INITIAL_COMPANIES: Company[] = [
@@ -1510,4 +1511,10 @@ export const INITIAL_BACKUPS: BackupRecord[] = [
     verified: true,
     verifiedBy: 'Local Node Backup Service'
   }
+];
+
+export const STANDARD_SHIFTS: ShiftDefinition[] = [
+  { id: 'S1', name: 'Shift 1 (Morning)', nameAr: 'الوردية الأولى (صباحية)', timeRange: '06:00–14:00', isOvernight: false },
+  { id: 'S2', name: 'Shift 2 (Afternoon)', nameAr: 'الوردية الثانية (مسائية)', timeRange: '14:00–22:00', isOvernight: false },
+  { id: 'S3', name: 'Shift 3 (Night/Overnight)', nameAr: 'الوردية الثالثة (ليلية)', timeRange: '22:00–06:00 next day', isOvernight: true }
 ];
