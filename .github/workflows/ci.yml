@@ -28,11 +28,16 @@ jobs:
           node-version: 22.x
           cache: npm
 
-      # A package-lock.json is not currently present. npm install keeps CI
-      # executable, but dependency resolution is not fully reproducible.
-      # Replace with npm ci after a reviewed package-lock.json is committed.
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
+      # Bootstrap a lockfile only if one is not yet committed. The
+      # lockfile-bootstrap workflow commits it after a successful verification.
+      - name: Ensure npm lockfile is available
+        run: |
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+
+      - name: Install exact locked dependencies
+        run: npm ci --no-audit --no-fund
 
       - name: TypeScript and Vite production build
         run: npm run build
