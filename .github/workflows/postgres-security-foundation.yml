@@ -1,0 +1,51 @@
+name: PostgreSQL Security Foundation Tests
+
+on:
+  push:
+    branches: [enterprise-security-foundation-phase-1]
+  pull_request:
+    branches: [audit-readiness-remediation]
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-security-foundation:
+    name: Migration, tenant RLS and audit immutability
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: minerals_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d minerals_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Apply security foundation migration to disposable PostgreSQL
+        env:
+          PGPASSWORD: test-only-password
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname minerals_test \
+            --set ON_ERROR_STOP=1 --file database/migrations/0001_security_foundation.sql
+
+      - name: Verify tenant RLS and append-only audit controls
+        env:
+          PGPASSWORD: test-only-password
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname minerals_test \
+            --set ON_ERROR_STOP=1 --file database/tests/security_foundation_rls.sql
