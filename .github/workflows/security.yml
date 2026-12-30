@@ -2,33 +2,40 @@ name: Security & Secret Scanning
 
 on:
   push:
-    branches: [ main, audit-readiness-improvement ]
+    branches: [main, audit-readiness-remediation]
   pull_request:
-    branches: [ main ]
+    branches: [main]
   schedule:
-    - cron: '0 4 * * 1' # Every Monday at 04:00 UTC
+    - cron: '0 4 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   secret-scan:
-    name: Secret & Credential Detection
+    name: Secret and credential detection
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: TruffleHog OSS Secret Scan
-        uses: trufflesecurity/trufflehog@main
+      - name: TruffleHog secret scan
+        uses: trufflesecurity/trufflehog@v3.90.4
         with:
           path: ./
-          base: ${{ github.event.repository.default_branch }}
-          head: HEAD
           extra_args: --only-verified
 
   dependency-audit:
-    name: NPM Dependency Vulnerability Audit
+    name: NPM dependency vulnerability audit
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -36,7 +43,12 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20.x
+          node-version: 22.x
 
-      - name: Run npm audit
-        run: npm audit --audit-level=high || true
+      # A reviewed package-lock.json is required for fully reproducible CI.
+      # Until committed, resolve dependencies in this run and report audit failures.
+      - name: Install dependencies
+        run: npm install --no-fund
+
+      - name: Fail on high or critical dependency vulnerabilities
+        run: npm audit --audit-level=high
