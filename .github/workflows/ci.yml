@@ -26,13 +26,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.x
-      # Bootstrap a lockfile only if one is not yet committed. The
-      # lockfile-bootstrap workflow commits it after a successful verification.
-      - name: Ensure npm lockfile is available
-        run: |
-          if [ ! -f package-lock.json ]; then
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          fi
+          cache: npm
 
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
