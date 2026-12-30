@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, audit-readiness-remediation]
   pull_request:
-    branches: [main]
+    branches: [main, audit-readiness-remediation]
   schedule:
     - cron: '0 4 * * 1'
 
@@ -44,11 +44,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.x
+          cache: npm
 
-      # A reviewed package-lock.json is required for fully reproducible CI.
-      # Until committed, resolve dependencies in this run and report audit failures.
-      - name: Install dependencies
-        run: npm install --no-fund
+      - name: Ensure npm lockfile is available
+        run: |
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-fund
+          fi
+
+      - name: Install exact locked dependencies
+        run: npm ci --no-fund
 
       - name: Fail on high or critical dependency vulnerabilities
         run: npm audit --audit-level=high
